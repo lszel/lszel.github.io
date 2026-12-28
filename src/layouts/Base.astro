@@ -9,6 +9,10 @@ const schema = {'@context':'https://schema.org','@type':'WebSite',name:'László
 <html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>{title} | László Szél — Software Engineering</title><meta name="description" content={description}/>
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png"/>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <link rel="canonical" href={canonical}/><link rel="alternate" type="application/rss+xml" title="László Szél — Software Engineering" href="/rss.xml"/>
 <meta property="og:type" content="website"/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:image" content={new URL(image,Astro.site)}/><meta name="twitter:card" content="summary_large_image"/>
 <script type="application/ld+json" set:html={JSON.stringify(schema)} />
