@@ -1,0 +1,16 @@
+---
+import '../styles/global.css';
+const {title='Unconventional engineering',description='Engineering experiments, legacy modernization and AI-assisted development by László Szél.', image='/images/author.png'} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav: string[][] = [];
+const schema = {'@context':'https://schema.org','@type':'WebSite',name:'László Szél — Software Engineering',url:Astro.site?.href,author:{'@type':'Person',name:'László Szél',sameAs:['https://github.com/lszel','https://www.linkedin.com/in/laszloszel/']}};
+---
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{title} | László Szél — Software Engineering</title><meta name="description" content={description}/>
+<link rel="canonical" href={canonical}/><link rel="alternate" type="application/rss+xml" title="László Szél — Software Engineering" href="/rss.xml"/>
+<meta property="og:type" content="website"/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:image" content={new URL(image,Astro.site)}/><meta name="twitter:card" content="summary_large_image"/>
+<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+</head><body><a class="skip" href="#main">Skip to content</a><header><nav class="wrap nav" aria-label="Main"><a class="brand" href="/">LÁSZLÓ SZÉL<span>.</span><small>SOFTWARE ENGINEERING</small></a><div class="navlinks">{nav.map(([url,label])=><a href={url} aria-current={Astro.url.pathname===url?'page':undefined}>{label}</a>)}<a class="github" href="https://github.com/lszel">GitHub ↗</a></div></nav></header>
+<main id="main"><slot/></main><footer><div class="wrap footer"><div><strong>László Szél</strong><p lang="la">Aut viam inveniam aut faciam.</p></div><div><a href="https://www.linkedin.com/in/laszloszel/">LinkedIn ↗</a> <a href="https://github.com/lszel">GitHub ↗</a> <a href="/rss.xml">RSS</a></div></div></footer></body></html>
