@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cards from '../../components/Cards.astro';
+import Groups from '../../components/Groups.astro';
+import {getPublishedArticles,axes,groups,type Axis} from '../../data/articles';
+export async function getStaticPaths(){
+ const rows=await getPublishedArticles();
+ return (Object.keys(axes) as Axis[]).flatMap(axis=>[
+ {params:{axis,group:undefined},props:{rows}},
+ ...groups(rows,axis).map(g=>({params:{axis,group:g.id},props:{rows:g.items,name:g.name}}))]);
+}
+const {rows,name}=Astro.props;
+const axis=Astro.params.axis as Axis;
+const label=axis[0].toUpperCase()+axis.slice(1);
+const repo=axis==='projects'&&name&&rows.find(e=>e.data.repository)?.data.repository;
+---
+<Base title={name||label}><section class="wrap library">
+{name&&<a href={'/'+axis+'/'}>← All {axis}</a>}
+<h1>{name||label}</h1>
+{repo&&<a class="more" href={repo}>GitHub repository ↗</a>}
+{!rows.length?<p>First article coming soon.</p>:name?<Cards rows={rows}/>:<Groups rows={rows} axis={axis}/>}
+</section></Base>

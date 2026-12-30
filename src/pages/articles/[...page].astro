@@ -1,0 +1,79 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cards from '../../components/Cards.astro';
+import {getPublishedArticles,day} from '../../data/articles';
+export async function getStaticPaths({paginate}){
+ const rows=await getPublishedArticles();
+ const options=[
+ ['topic','All topics',rows.map(e=>e.data.category)],
+ ['tag','All technologies',rows.flatMap(e=>e.data.tags)],
+ ['year','All years',rows.map(e=>day(e).slice(0,4))]
+ ];
+ return rows.length?paginate(rows,{pageSize:12,props:{options}}):[{params:{page:undefined},props:{page:{total:0},options}}];
+}
+const {page,options}=Astro.props;
+---
+<Base title="Articles"><section class="wrap library">
+<h1>Articles</h1>
+{page.total?<><form id="filters" action="/articles/">
+<input type="search" name="q" placeholder="Search full text…" aria-label="Search articles"/>
+{options.map(([name,label,values])=><select name={name} aria-label={label}><option value="">{label}</option>{[...new Set(values)].sort().map(v=><option>{v}</option>)}</select>)}
+<select name="order" aria-label="Sort"><option value="">Newest first</option><option value="old">Oldest first</option></select>
+<button>Search</button><a href="/articles/">Reset</a></form>
+<p id="count" role="status">{page.total} articles</p>
+<div id="results"><Cards rows={page.data}/>
+<nav class="pager">{page.url.prev&&<a href={page.url.prev}>← Previous</a>} Page {page.currentPage} of {page.lastPage} {page.url.next&&<a href={page.url.next}>Next →</a>}</nav></div></>:<p>First article coming soon.</p>}
+</section></Base>
+<script>
+const form=document.querySelector<HTMLFormElement>('#filters');
+if(form){
+ const params=new URLSearchParams(location.search);
+ for(const el of form.querySelectorAll('input,select')){
+   el.value=params.get(el.name)||'';
+   if(el.tagName==='SELECT')el.onchange=()=>form.requestSubmit();
+ }
+ if(location.search)search(params).catch(()=>{
+   document.querySelector('#count')!.textContent='Search unavailable. Showing the unfiltered archive.';
+ });
+}
+async function search(params:URLSearchParams){
+ const output=document.querySelector('#results')!;
+ const count=document.querySelector('#count')!;
+ count.textContent='Searching…';
+ const q=params.get('q')?.trim();
+ const path='/pagefind/pagefind.js';
+ const index=await import(/* @vite-ignore */ path);
+ const filters=Object.fromEntries(['topic','tag','year'].filter(k=>params.get(k)).map(k=>[k,params.get(k)]));
+ const {results}=await index.search(q||null,{filters,sort:{date:params.get('order')==='old'?'asc':'desc'}});
+ const pages=Math.max(1,Math.ceil(results.length/12));
+ const page=Math.min(pages,Math.max(1,parseInt(params.get('p')||'1')||1));
+ const rows=await Promise.all(results.slice((page-1)*12,page*12).map(async r=>{
+   const {url,meta}=await r.data();
+   return {...meta,url};
+ }));
+ const cards=output.querySelector('.cards')!;
+ const template=cards.firstElementChild!;
+ cards.replaceChildren();
+ count.textContent=rows.length?results.length+' results':'No articles found.';
+ for(const e of rows){
+   const card=template.cloneNode(true) as HTMLAnchorElement;
+   card.href=e.url;
+   card.querySelector('img')?.remove();
+   if(e.thumb){const img=new Image();img.loading='lazy';img.src=e.thumb;img.alt='';card.prepend(img)}
+   card.querySelector('small')!.textContent=e.topic+(e.part?' · Part '+e.part:'');
+   card.querySelector('h3')!.textContent=e.title;
+   card.querySelector('p')!.textContent=e.description;
+   card.querySelector('time')!.textContent=e.date+' · '+e.minutes+' min read';
+   cards.append(card);
+ }
+ const pager=output.querySelector('nav')!;
+ pager.replaceChildren();
+ function link(p:number,label:string){
+   params.set('p',String(p));
+   const a=document.createElement('a');a.href='/articles/?'+params;a.textContent=label;pager.append(a);
+ }
+ if(page>1)link(page-1,'← Previous');
+ if(rows.length)pager.append('Page '+page+' of '+pages);
+ if(page<pages)link(page+1,'Next →');
+}
+</script>

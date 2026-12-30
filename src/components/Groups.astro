@@ -1,0 +1,5 @@
+---
+import {groups} from '../data/articles';
+const {rows,axis,limit}=Astro.props;
+---
+<div class="groups">{groups(rows,axis).slice(0,limit).map(g=><a href={g.href}>{g.name}<small>{g.items.length} {g.items.length===1?'article':'articles'} ↗</small></a>)}</div>

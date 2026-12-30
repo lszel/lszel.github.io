@@ -1,16 +1,31 @@
 ---
 import Base from '../layouts/Base.astro';
+import Cards from '../components/Cards.astro';
+import Groups from '../components/Groups.astro';
+import {getPublishedArticles,groups} from '../data/articles';
+const rows=await getPublishedArticles();
+const featured=rows.find(e=>e.data.featured)||rows[0];
+const latest=rows.filter(e=>e!==featured).slice(0,6);
 ---
 <Base title="Engineering blog">
-  <section class="hero wrap">
+  <section class:list={["hero wrap",{compact:featured}]}>
     <div class="hero-copy">
       <p class="eyebrow">Software engineering blog</p>
-      <h1 lang="la">Aut viam<br/>inveniam<br/><em>aut faciam.</em></h1>
+      <h1 lang="la">Aut viam <br/>inveniam <br/><em>aut faciam.</em></h1>
       <p class="intro">I’ll either find a way or make one.</p>
-      <p>First article coming soon.</p>
+      {!featured&&<p>First article coming soon.</p>}
     </div>
     <div class="hero-art">
       <img src="/images/author.png" alt="Black and white portrait of László Szél" />
     </div>
   </section>
+  {featured&&<div class="wrap library">
+    <h2>Featured</h2><Cards rows={[featured]} lead/>
+    {latest.length>0&&<><h2>Latest articles</h2><Cards rows={latest}/></>}
+    <a class="more" href="/articles/">All articles →</a>
+    {['topics','projects','series'].map(axis=>groups(rows,axis).length>0&&<section>
+      <h2><a href={'/'+axis+'/'}>{axis==='topics'?'Explore by topic':axis==='projects'?'Projects':'Series'} →</a></h2>
+      <Groups rows={rows} axis={axis} limit={axis==='topics'?undefined:3}/>
+    </section>)}
+  </div>}
 </Base>

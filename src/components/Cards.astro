@@ -1,0 +1,11 @@
+---
+import {url,minutes,day,thumb} from '../data/articles';
+const {rows,lead=false}=Astro.props;
+---
+<div class:list={['cards',{lead}]}>
+{rows.map(e=><a class="story" href={url(e)}>
+{e.data.cover&&<img src={lead?e.data.cover:thumb(e)} alt="" loading={lead?'eager':'lazy'} />}
+<div><small>{e.data.category}{e.data.part?' · Part '+e.data.part:''}</small>
+<h3>{e.data.title}</h3><p>{e.data.description}</p>
+<time>{day(e)} · {minutes(e)} min read</time></div></a>)}
+</div>

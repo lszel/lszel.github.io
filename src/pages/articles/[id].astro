@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cards from '../../components/Cards.astro';
+import {render} from 'astro:content';
+import {getPublishedArticles,day,minutes,url,slug,thumb} from '../../data/articles';
+export async function getStaticPaths(){
+ const rows=await getPublishedArticles();
+ return rows.map(entry=>({params:{id:entry.id},props:{entry}}));
+}
+const {entry}=Astro.props;
+const {Content,headings}=await render(entry);
+const d=entry.data,rows=await getPublishedArticles();
+const parts=d.series?rows.filter(e=>e.data.series===d.series).sort((a,b)=>a.data.part-b.data.part):[...rows].reverse();
+const i=parts.findIndex(e=>e.id===entry.id);
+const score=({data:a})=>Number(d.category===a.category)+2*Number(!!d.project&&a.project===d.project)+a.tags.filter(t=>d.tags.includes(t)).length;
+const related=rows.filter(e=>e.id!==entry.id&&score(e)>0&&(!d.series||e.data.series!==d.series)).sort((a,b)=>score(b)-score(a)).slice(0,3);
+const toc=headings.filter(h=>h.depth===2);
+---
+<Base title={d.title} description={d.description} image={d.cover}>
+<progress id="reading" max="1" value="0" aria-label="Reading progress"></progress>
+<article class="wrap prose" data-pagefind-body>
+<span hidden data-pagefind-sort={'date:'+day(entry)} data-pagefind-filter={'year:'+day(entry).slice(0,4)} data-pagefind-meta={'date:'+day(entry)}></span>
+<span hidden data-pagefind-meta={'minutes:'+minutes(entry)}></span>
+{d.part&&<span hidden data-pagefind-meta={'part:'+d.part}></span>}
+{d.cover&&<span hidden data-pagefind-meta={'thumb:'+thumb(entry)}></span>}
+<a data-pagefind-filter="topic" data-pagefind-meta="topic" href={'/topics/'+slug(d.category)+'/'}>{d.category}</a>
+<h1 data-pagefind-meta="title">{d.title}</h1>
+<p>László Szél · {day(entry)} · {minutes(entry)} min read</p>
+{d.cover&&<img src={d.cover} alt=""/>}
+<p data-pagefind-meta="description" class="intro">{d.description}</p>
+<div class="actions">{d.repository&&<a href={d.repository}>GitHub ↗</a>}{d.project&&<a href={'/projects/'+slug(d.project)+'/'}>{d.project}</a>}
+{d.series&&<a href={'/series/'+slug(d.series)+'/'}>{d.series} · Part {d.part}</a>}</div>
+{d.tags.map(t=><a data-pagefind-filter={'tag:'+t} class="tag"  href={'/articles/?tag='+encodeURIComponent(t)}>#{t} </a>)}
+{toc.length>1&&<aside data-pagefind-ignore><strong>On this page</strong>{toc.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</aside>}
+<div id="story"><Content/></div>
+<a href={'https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(new URL(Astro.url.pathname,Astro.site).href)}>Share on LinkedIn ↗</a>
+<nav class="pager" data-pagefind-ignore>{parts[i-1]&&<a href={url(parts[i-1])}>← {parts[i-1].data.title}</a>}{parts[i+1]&&<a href={url(parts[i+1])}>{parts[i+1].data.title} →</a>}</nav>
+</article>
+{related.length>0&&<section class="wrap library"><h2>Related articles</h2><Cards rows={related}/></section>}
+<dialog><button autofocus>Close ×</button><img alt=""/></dialog>
+</Base>
+<script>
+const progress=document.querySelector('progress')!;
+function update(){progress.value=scrollY/Math.max(1,document.querySelector('article')!.offsetHeight-innerHeight)}
+addEventListener('scroll',update,{passive:true});update();
+for(const pre of document.querySelectorAll('#story pre')){
+ const b=document.createElement('button');b.textContent='Copy code';b.dataset.pagefindIgnore='';
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(pre.innerText);b.textContent='Copied'}catch{b.textContent='Copy unavailable'}};
+ pre.before(b);
+}
+const dialog=document.querySelector('dialog')!;
+dialog.onclick=()=>dialog.close();
+for(const img of document.querySelectorAll<HTMLImageElement>('#story img')){
+ if(img.closest('a'))continue;
+ const b=document.createElement('button');b.className='zoom';b.ariaLabel='Enlarge '+img.alt;img.before(b);b.append(img);
+ b.onclick=()=>{const full=dialog.querySelector('img')!;full.src=img.src;full.alt=img.alt;dialog.showModal()};
+}
+</script>
